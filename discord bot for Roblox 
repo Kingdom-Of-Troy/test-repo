@@ -1,0 +1,10 @@
+from urllib.parse import urlencode
+import os, requests
+from flask import Flask, redirect, request
+app = Flask(__name__)
+base = "https://apis.roblox.com/oauth/v1"
+def fetch_tokens(auth_code):
+  form = {"grant_type": "authorization_code", "code": auth_code}
+  form |= {"client_id": os.environ["ROBLOX_CLIENT_ID"], "client_secret": os.environ["ROBLOX_CLIENT_SECRET"]}
+  return requests.post(f"{base}/token", data=form, timeout=20).json()
+
