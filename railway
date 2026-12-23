@@ -1,0 +1,59 @@
+import os
+import requests
+
+RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
+TOKEN = os.environ["RAILWAY_TOKEN"]
+
+
+def deploy_service(
+    service_id: str,
+    environment_id: str,
+    commit_sha: str | None = None,
+) -> str:
+  if commit_sha:
+    query = """
+        mutation serviceInstanceDeployV2($serviceId: String!, $environmentId: String!, $commitSha: String!) {
+            serviceInstanceDeployV2(serviceId: $serviceId, environmentId: $environmentId, commitSha: $commitSha)
+        }
+        """
+    variables = {
+        "serviceId": service_id,
+        "environmentId": environment_id,
+        "commitSha": commit_sha,
+    }
+  else:
+    query = """
+        mutation serviceInstanceDeployV2($serviceId: String!, $environmentId: String!) {
+            serviceInstanceDeployV2(serviceId: $serviceId, environmentId: $environmentId)
+        }
+        """
+    variables = {
+        "serviceId": service_id,
+        "environmentId": environment_id,
+    }
+
+  response = requests.post(
+      RAILWAY_API_URL,
+      headers={
+          "Authorization": f"Bearer {TOKEN}",
+          "Content-Type": "application/json",
+      },
+      json={"query": query, "variables": variables},
+      timeout=30,
+  )
+  response.raise_for_status()
+  payload = response.json()
+
+  if "errors" in payload:
+    raise RuntimeError(payload["errors"][0]["message"])
+
+  return payload["data"]["serviceInstanceDeployV2"]
+
+
+if __name__ == "__main__":
+  deployment_id = deploy_service(
+      service_id="your-service-id",
+      environment_id="your-environment-id",
+      # commit_sha="abc123...",  # Optional: deploy a specific GitHub commit SHA
+  )
+  print("Started deployment:", deployment_id)
